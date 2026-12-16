@@ -7,6 +7,7 @@ import { usePolling } from '../usePolling'
 import { ExplainBlockedContext } from './Explanations'
 import { Journal } from './Journal'
 import { RequestCard, RunCard } from './Cards'
+import { ManualProvider } from './ManualModal'
 import { NotesView } from './NotesView'
 import { RuleModal, type RuleOrigin } from './Whitelist'
 
@@ -274,6 +275,7 @@ export function ServerScreen(props: Props) {
       : null
 
   return (
+    <ManualProvider server={server}>
     <main className="main">
       <header className="server-band">
         <Server size={16} className="server-band-icon" />
@@ -405,5 +407,6 @@ export function ServerScreen(props: Props) {
         )}
       </div>
     </main>
+    </ManualProvider>
   )
 }

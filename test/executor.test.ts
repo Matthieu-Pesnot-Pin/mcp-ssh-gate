@@ -15,6 +15,7 @@ import { Executor } from "../src/core/executor.js";
 import { TerminalManager } from "../src/core/terminals.js";
 import { TunnelManager } from "../src/core/tunnels.js";
 import { KeyService } from "../src/core/keys.js";
+import { ManualReader, plainManual } from "../src/core/manuals.js";
 import { AuthRefusedError } from "../src/core/errors.js";
 import { connectSsh } from "../src/core/ssh-session.js";
 import { DEDICATED_KEY_FILE, installCommand, keyLine } from "../shared/install.js";
@@ -521,4 +522,34 @@ test("a tunnel relays a local port to an address seen from the server, and frees
   tunnels.deleteForServer("local");
   assert.deepEqual(tunnels.list(), []);
   await assert.rejects(exchange(localPort, "ping"));
+});
+
+test("a manual is read on the server: man page, bash builtin, or a clear error", async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-gate-man-"));
+  const binDir = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-gate-bin-"));
+  const page = "GREP(1)\\n\\nN\\bNA\\bAM\\bME\\bE\\n       grep – print lines\\n";
+  fs.writeFileSync(path.join(binDir, "man"), `#!/bin/sh\n[ "$1" = grep ] || exit 16\nprintf '${page}'\n`, { mode: 0o755 });
+
+  const servers = new ServerStore(dataDir, parseVaultKey(generateVaultKey()));
+  const manuals = new ManualReader(servers, () => {});
+  const placeholder = servers.create({ name: "local", host: "127.0.0.1", port: 22, username: "tester" });
+  const fake = await startFakeSshServer({ key: placeholder.publicKey! });
+  const previousPath = process.env.PATH;
+  process.env.PATH = `${binDir}${path.delimiter}${previousPath}`;
+  t.after(() => {
+    process.env.PATH = previousPath;
+    fake.close();
+  });
+  servers.update("local", { name: "local", host: "127.0.0.1", port: fake.port, username: "tester" });
+
+  await assert.rejects(manuals.read("local", "grep"), /Teste la connexion/);
+  const executor = new Executor(servers, new RequestStore(dataDir), new SessionStore(dataDir), () => {}, () => false);
+  await executor.testConnection("local");
+  executor.disconnect("local");
+
+  assert.deepEqual(await manuals.read("local", "grep"), { command: "grep", text: "GREP(1)\n\nNAME\n       grep – print lines" });
+  assert.match((await manuals.read("local", "export")).text, /export/);
+  await assert.rejects(manuals.read("local", "no-such-command"), /Aucun manuel pour no-such-command/);
+  for (const name of ["grep'; touch x", "-k", "$(id)", "", null]) await assert.rejects(manuals.read("local", name), /Nom de commande invalide/);
+  assert.equal(plainManual("\x1b[1mNAME\x1b[0m _\bl_\bs\r\n"), "NAME ls");
 });

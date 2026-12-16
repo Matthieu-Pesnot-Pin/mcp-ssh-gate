@@ -37,6 +37,7 @@ import { AutoApprover } from "./core/auto-approval.js";
 import { Executor } from "./core/executor.js";
 import { HEARTBEAT_INTERVAL_MS, writeHeartbeat } from "./core/heartbeat.js";
 import { KeyService } from "./core/keys.js";
+import { ManualReader } from "./core/manuals.js";
 import { RequestStore } from "./core/request-store.js";
 import { ServerStore, type ServerInput } from "./core/server-store.js";
 import { SessionStore } from "./core/session-store.js";
@@ -81,6 +82,7 @@ const executor = new Executor(
 const terminals = new TerminalManager(servers, (message) => logger.info(message));
 const tunnels = new TunnelManager(config.dataDir, servers, (message) => logger.info(message));
 const keys = new KeyService(servers, executor, terminals, (message) => logger.info(message));
+const manuals = new ManualReader(servers, (message) => logger.info(message));
 const whitelist = new WhitelistStore(config.dataDir);
 const autoApprover = new AutoApprover(servers, requests, whitelist, executor, (message) => logger.info(message));
 
@@ -264,6 +266,7 @@ app.post(
     return executor.runManual(c.req.param("id")!, sessionParam(body?.session), body?.command);
   })
 );
+app.post("/api/servers/:id/man", handle(async (c) => manuals.read(c.req.param("id")!, (await readBody(c))?.command)));
 app.post(
   "/api/sessions/:id/close",
   handle((c) => {

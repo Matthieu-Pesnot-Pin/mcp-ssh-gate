@@ -379,3 +379,12 @@ export interface TunnelsResponse {
   /** Ports occupés sur cette machine hors tunnels actifs, par ordre croissant. */
   localPorts: LocalPortUse[];
 }
+
+/** Nom d'une commande dont le manuel peut être demandé. */
+export const COMMAND_NAME = /^[A-Za-z0-9][A-Za-z0-9_.+-]*$/;
+
+/** Manuel d'une commande, en texte brut, lu sur un serveur. */
+export interface CommandManual {
+  command: string;
+  text: string;
+}

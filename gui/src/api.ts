@@ -1,4 +1,5 @@
 import type {
+  CommandManual,
   GateRequest,
   GuiSettings,
   HighlightPalette,
@@ -70,6 +71,7 @@ export const api = {
     send<ServerView>('PUT', `${server(id)}/notes`, { notes, expectedUpdatedAt }),
   disconnect: (id: string) => send<ServerView>('POST', `${server(id)}/disconnect`),
   runManual: (id: string, sessionId: string | null, command: string) => send<GateRequest>('POST', `${server(id)}/manual`, { command, session: sessionId }),
+  readManual: (id: string, command: string) => send<CommandManual>('POST', `${server(id)}/man`, { command }),
   closeSession: (sessionId: string) => send<{ closed: true }>('POST', `sessions/${encodeURIComponent(sessionId)}/close`),
   editCommand: (id: string, index: number, command: string) => send<GateRequest>('PUT', `${req(id)}/commands/${index}`, { command }),
   removeCommand: (id: string, index: number) => send<GateRequest>('DELETE', `${req(id)}/commands/${index}`),

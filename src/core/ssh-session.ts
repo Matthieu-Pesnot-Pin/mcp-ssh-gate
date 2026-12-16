@@ -146,9 +146,11 @@ export function execScript(client: Client, script: string): Promise<{ code: numb
   return new Promise((resolve, reject) => {
     client.exec("sh -s", (err, channel) => {
       if (err) return reject(new GateError(`Exécution impossible sur le serveur : ${err.message}`));
+      const stdout = new StringDecoder("utf8");
+      const stderr = new StringDecoder("utf8");
       let output = "";
-      channel.on("data", (chunk: Buffer) => (output += chunk.toString("utf8")));
-      channel.stderr.on("data", (chunk: Buffer) => (output += chunk.toString("utf8")));
+      channel.on("data", (chunk: Buffer) => (output += stdout.write(chunk)));
+      channel.stderr.on("data", (chunk: Buffer) => (output += stderr.write(chunk)));
       channel.on("close", (code: number | null) => resolve({ code, output }));
       channel.end(script);
     });

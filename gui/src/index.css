@@ -3054,3 +3054,102 @@ select.input {
   padding-top: 4px;
   padding-bottom: 4px;
 }
+
+/* --- Aide des commandes --------------------------------------------------------- */
+
+.cmd-name {
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.cmd-name:hover,
+.cmd-name:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cmd-help {
+  position: fixed;
+  z-index: 40;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 16px));
+  padding: 12px 14px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-soft);
+  pointer-events: none;
+}
+
+.cmd-help-name {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cmd-help-options {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 14px;
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.cmd-help-options > div {
+  display: contents;
+}
+
+.cmd-help-options dt {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.cmd-help-options dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.cmd-help-hint {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.modal.wide {
+  width: 920px;
+}
+
+.man-page {
+  height: 62vh;
+  overflow: auto;
+  padding: 14px 16px;
+  background: var(--terminal);
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+  font-size: 12px;
+  line-height: 19px;
+  color: var(--text-soft);
+  white-space: pre;
+  outline: none;
+}
+
+.man-heading {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.man-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}

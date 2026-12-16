@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import Prism from 'prismjs'
 import 'prismjs/components/prism-bash'
+import { CommandName } from './CommandHelp'
 import { DEFAULT_LINE_BREAK_MODE, type LineBreakMode } from '@shared/model'
 
 /** Mode de coupure des commandes affichées en entier, fourni par les réglages. */
@@ -193,6 +194,7 @@ function breakLines(pieces: Piece[]): Piece[] {
 function render(pieces: Piece[], prefix: string): ReactNode[] {
   return pieces.map((piece, index) => {
     const key = `${prefix}${index}`
+    if (piece.kind === 'cmd' || piece.kind === 'danger') return <CommandName key={key} text={piece.text} className={`tk-${piece.kind}`} />
     const content = piece.children ? render(piece.children, `${key}.`) : piece.text
     return piece.kind ? (
       <span key={key} className={`tk-${piece.kind}`}>
