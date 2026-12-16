@@ -4,6 +4,7 @@ import type { ServerStore } from "./server-store.js";
 import { connectSsh, execScript } from "./ssh-session.js";
 
 const MAN_WIDTH = 100;
+const READ_TIMEOUT_MS = 20_000;
 const EXIT_NO_MAN = 90;
 const EXIT_NO_PAGE = 91;
 
@@ -44,7 +45,8 @@ export function plainManual(output: string): string {
 export class ManualReader {
   constructor(
     private readonly servers: ServerStore,
-    private readonly log: (message: string) => void
+    private readonly log: (message: string) => void,
+    private readonly timeoutMs = READ_TIMEOUT_MS
   ) {}
 
   async read(serverId: string, command: unknown): Promise<CommandManual> {
@@ -60,8 +62,12 @@ export class ManualReader {
       privateKey: this.servers.privateKey(server.id),
       expectedFingerprint: server.hostKeyFingerprint,
     });
+    let timer: NodeJS.Timeout | undefined;
+    const expired = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new GateError(`${server.name} n'a pas renvoyé le manuel de ${name} dans les ${this.timeoutMs / 1000} s.`)), this.timeoutMs);
+    });
     try {
-      const { code, output } = await execScript(client, manualScript(name));
+      const { code, output } = await Promise.race([execScript(client, manualScript(name)), expired]);
       this.log(`Manual of ${name} read on ${server.id} (code ${code})`);
       if (code === EXIT_NO_MAN) throw new GateError(`La commande man n'est pas installée sur ${server.name}.`);
       if (MINIMIZED_SYSTEM.test(output)) throw new GateError(`${server.name} est un système réduit, sans pages de manuel (la commande unminimize les installe).`);
@@ -70,6 +76,7 @@ export class ManualReader {
       if (code !== 0) throw new GateError(`Lecture du manuel de ${name} impossible : ${text || `code ${code}`}`);
       return { command: name, text };
     } finally {
+      clearTimeout(timer);
       client.end();
     }
   }

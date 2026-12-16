@@ -528,7 +528,7 @@ test("a manual is read on the server: man page, bash builtin, or a clear error",
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-gate-man-"));
   const binDir = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-gate-bin-"));
   const page = "GREP(1)\\n\\nN\\bNA\\bAM\\bME\\bE\\n       grep – print lines\\n";
-  fs.writeFileSync(path.join(binDir, "man"), `#!/bin/sh\n[ "$1" = grep ] || exit 16\nprintf '${page}'\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(binDir, "man"), `#!/bin/sh\n[ "$1" = slow ] && exec sleep 5\n[ "$1" = grep ] || exit 16\nprintf '${page}'\n`, { mode: 0o755 });
 
   const servers = new ServerStore(dataDir, parseVaultKey(generateVaultKey()));
   const manuals = new ManualReader(servers, () => {});
@@ -551,5 +551,6 @@ test("a manual is read on the server: man page, bash builtin, or a clear error",
   assert.match((await manuals.read("local", "export")).text, /export/);
   await assert.rejects(manuals.read("local", "no-such-command"), /Aucun manuel pour no-such-command/);
   for (const name of ["grep'; touch x", "-k", "$(id)", "", null]) await assert.rejects(manuals.read("local", name), /Nom de commande invalide/);
+  await assert.rejects(new ManualReader(servers, () => {}, 1000).read("local", "slow"), /n'a pas renvoyé le manuel de slow dans les 1 s/);
   assert.equal(plainManual("\x1b[1mNAME\x1b[0m _\bl_\bs\r\n"), "NAME ls");
 });
